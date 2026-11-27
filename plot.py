@@ -28,13 +28,15 @@ def read(name):
     return pd.read_csv(os.path.join(RESULTS_DIR, name))
 
 
-def grouped_bars(ax, df, groups, value, group_labels):
-    """Bars per group, one bar per system."""
+def grouped_bars(ax, df, groups, value, group_labels, err=None):
+    """Bars per group, one bar per system, with optional error bars from column err."""
     width = 0.8 / len(SYSTEMS)
     for i, system in enumerate(SYSTEMS):
-        vals = [df.loc[(df["group"] == g) & (df["system"] == system), value].mean() for g in groups]
+        sel = [(df["group"] == g) & (df["system"] == system) for g in groups]
+        vals = [df.loc[m, value].mean() for m in sel]
+        yerr = [df.loc[m, err].mean() for m in sel] if err else None
         pos = [x + (i - (len(SYSTEMS) - 1) / 2) * width for x in range(len(groups))]
-        ax.bar(pos, vals, width, label=SYSTEM_LABELS[system])
+        ax.bar(pos, vals, width, yerr=yerr, capsize=2, label=SYSTEM_LABELS[system])
     ax.set_xticks(range(len(groups)))
     ax.set_xticklabels(group_labels)
 
@@ -57,8 +59,10 @@ def main():
     storage = read("storage.csv")
 
     # Average across runs
-    summary = (lat.groupby(["rows", "system", "query", "indexed"])[["mean_ms", "p50_ms", "p95_ms"]]
-               .mean().round(3).reset_index())
+    keys = ["rows", "system", "query", "indexed"]
+    summary = lat.groupby(keys)[["mean_ms", "p50_ms", "p95_ms"]].mean().round(3)
+    summary["sd_ms"] = lat.groupby(keys)["mean_ms"].std().round(3)  # run-to-run SD of the mean
+    summary = summary.reset_index()
     summary.to_csv(os.path.join(RESULTS_DIR, "summary_latency.csv"), index=False)
     print("Saved", os.path.join(RESULTS_DIR, "summary_latency.csv"))
 
@@ -73,7 +77,8 @@ def main():
     for ax, query in zip(axes, queries):
         for system in SYSTEMS:
             d = unindexed[(unindexed["query"] == query) & (unindexed["system"] == system)].sort_values("rows")
-            ax.plot(d["rows"], d["mean_ms"], marker="o", markersize=3, label=SYSTEM_LABELS[system])
+            ax.errorbar(d["rows"], d["mean_ms"], yerr=d["sd_ms"], marker="o", markersize=3, capsize=2,
+                        label=SYSTEM_LABELS[system])
         title = QUERY_LABELS[query] + (" (full scan)" if query == "fraud_by_type" else " (no index)")
         ax.set_title(title)
         ax.set_xticks(sizes)
@@ -99,11 +104,11 @@ def main():
     save(fig, "fig2_index_effect.png")
 
     # Fig 3: bulk load time vs data size
-    d = loads.groupby(["rows", "system"])["seconds"].mean().reset_index()
+    d = loads.groupby(["rows", "system"])["seconds"].agg(["mean", "std"]).reset_index()
     d["group"] = d["rows"]
     sizes = sorted(d["rows"].unique())
     fig, ax = plt.subplots(figsize=(COL_W, 2.4))
-    grouped_bars(ax, d, sizes, "seconds", [size_label(s) for s in sizes])
+    grouped_bars(ax, d, sizes, "mean", [size_label(s) for s in sizes], err="std")
     ax.set_xlabel("Rows loaded")
     ax.set_ylabel("Bulk load time (s)")
     ax.set_title("Bulk load time")
@@ -115,7 +120,8 @@ def main():
     d = indexed[(indexed["rows"] == max_rows) & (indexed["query"] == "single_insert")]
     fig, ax = plt.subplots(figsize=(COL_W, 2.4))
     x = range(len(SYSTEMS))
-    ax.bar([i - 0.2 for i in x], [d.loc[d["system"] == s, "mean_ms"].mean() for s in SYSTEMS], 0.4, label="Mean")
+    ax.bar([i - 0.2 for i in x], [d.loc[d["system"] == s, "mean_ms"].mean() for s in SYSTEMS], 0.4,
+           yerr=[d.loc[d["system"] == s, "sd_ms"].mean() for s in SYSTEMS], capsize=2, label="Mean")
     ax.bar([i + 0.2 for i in x], [d.loc[d["system"] == s, "p95_ms"].mean() for s in SYSTEMS], 0.4, label="p95")
     ax.set_xticks(list(x))
     ax.set_xticklabels([SHORT_LABELS[s] for s in SYSTEMS])
