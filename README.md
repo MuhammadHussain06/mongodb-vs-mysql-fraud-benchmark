@@ -56,6 +56,7 @@ make_sample_data.py       Generates a small synthetic PaySim-format CSV (used by
 data/                     Place paysim.csv here (not committed)
 results/                  Full run output: CSV results, summary table, figures/
 results_quick/            Quick check output (same layout as results/)
+screenshots/              Execution screenshots (see Execution evidence)
 ```
 
 ## Requirements
@@ -173,6 +174,28 @@ To compare with the reported results, check that the relative ordering of the sy
 5. Adds the headline numbers to the run's summary page and uploads `results_quick/` as a downloadable artifact.
 
 CI confirms the code runs end to end and the result and integrity checks pass. Its timings come from shared GitHub runners and are not used in the report.
+
+## Execution evidence
+
+Screenshots of the code running on the test machine (Intel i9-14900HX laptop, Ubuntu on WSL2), in `screenshots/`. Steps 1–6 are a fresh full run made with the commands in [Running](#running), with `RESULTS_DIR=results_evidence` set so its output went to a separate folder and the committed `results/` stayed unchanged. A single fresh run differs slightly from the three-run averages in the report, but the ordering of the designs is the same.
+
+| # | Screenshot | What it shows | Report |
+|---|---|---|---|
+| 1 | [Containers healthy](screenshots/01_docker_containers_healthy.png) | `docker compose up -d` and `docker compose ps`: MySQL 8.0 and MongoDB 7.0 started and healthy | Table III |
+| 2 | [100k rows](screenshots/02_load_bench_100k.png) | `load.py` and `bench.py` at 100,000 rows; result checks OK with indexes off and on | Tables IV, V |
+| 3 | [500k rows](screenshots/03_load_bench_500k.png) | Same at 500,000 rows | Tables IV, V |
+| 4 | [1M rows](screenshots/04_load_bench_1M.png) | Same at 1,000,000 rows | Tables IV, V |
+| 5 | [Fresh run summary](screenshots/05_plot_fresh_run.png) | `plot.py` on the fresh run: headline latency, bulk load and storage | Tables IV, V |
+| 6 | [Integrity and access](screenshots/06_integrity_access_demo.png) | `demo_integrity_access.py`: invalid inserts and analyst writes blocked, analyst reads allowed | Fig. 7 |
+| 7 | [Reported results](screenshots/07_plot_reported_results.png) | `plot.py` on the committed `results/` (three runs): the values reported in the paper; `git status` shows no result CSVs changed | Tables IV, V |
+| 8 | [Latency vs size](screenshots/08_fig1_latency_vs_size.png) | `fig1_latency_vs_size.png` from the fresh run | Fig. 2 |
+| 9 | [Effect of indexing](screenshots/09_fig2_index_effect.png) | `fig2_index_effect.png` from the fresh run | Fig. 3 |
+| 10 | [GitHub Actions](screenshots/10_github_actions_ci.png) | Quick-check workflow passing on `main` | – |
+
+![Containers healthy](screenshots/01_docker_containers_healthy.png)
+![1M rows](screenshots/04_load_bench_1M.png)
+![Reported results](screenshots/07_plot_reported_results.png)
+![Integrity and access](screenshots/06_integrity_access_demo.png)
 
 ## Output
 
