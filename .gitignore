@@ -4,3 +4,4 @@ __pycache__/
 data/*.csv
 results_quick/
 results_evidence/
+results_notebook/

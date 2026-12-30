@@ -49,6 +49,7 @@ load.py                   Loads N rows into all three designs, records bulk load
 bench.py                  Runs the query, insert and storage benchmarks
 demo_integrity_access.py  Integrity and access control demo
 plot.py                   Builds summary tables and figures, prints headline results
+reproduce_results.ipynb   Jupyter notebook: runs the experiment and rebuilds the report's tables and figures
 run_all.sh                Full run: load + bench for all sizes, then plot
 quick_check.sh            Short reproducibility check at one size, output to results_quick/
 make_sample_data.py       Generates a small synthetic PaySim-format CSV (used by CI)
@@ -143,6 +144,24 @@ Options:
 | | `--slow-reps` | 20 | Repetitions for unindexed lookups and full scans |
 
 A full run takes about 5 minutes on the test machine below; slower hardware will take longer.
+
+## Jupyter notebook
+
+`reproduce_results.ipynb` walks through the whole pipeline in one place:
+
+1. Runs the full experiment (load, benchmark, integrity and access demo). Off by default; set `RUN_EXPERIMENT = True` after **Setup**. Output goes to `results_notebook/`.
+2. Loads the result CSVs from the three reported runs in `results/`.
+3. Rebuilds Tables IV and V of the report.
+4. Rebuilds Figs. 2–6 using `plot.py`.
+5. Checks every number quoted in the report against the result files.
+6. Shows the integrity and access control evidence (Fig. 7).
+
+Parts 2–6 need no database, so the notebook runs on any machine with the packages in `requirements.txt` plus Jupyter. It is committed with its outputs, so GitHub shows the results without running it.
+
+```bash
+pip install -r requirements.txt notebook
+jupyter notebook reproduce_results.ipynb
+```
 
 ## Quick reproducibility check
 
